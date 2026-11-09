@@ -10,6 +10,7 @@ export function createNotesRouter({ notesStore, requireAuth, requireApiAuth, ren
   router.get('/', requireAuth, (req, res) => {
     render(res, {
       title: '암호화 메모',
+      subtitle: '종단간 암호화 메모장. 키는 패스프레이즈에서 브라우저가 직접 만들고, 서버는 암호문·IV·salt 만 보관합니다.',
       body: notesPage(req.session.auth),
       scripts: ['/static/secure-notes.js'],
     });

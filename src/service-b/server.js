@@ -7,8 +7,13 @@ import { createSigningRouter } from './signing/signingRouter.js';
 const service = {
   name: 'SignDesk',
   badge: 'Service B',
-  accent: '#059669',
-  partner: { name: 'SecureNote (서비스 A)', url: requireEnv('SERVICE_A_BASE_URL') },
+  accent: '#2f7d32',
+  accentDark: '#1b5e20',
+  accentWash: '#edf5ed',
+  backgroundHue: 150,
+  backgroundSeed: 2407,
+  extraLinks: [{ href: '/verify', label: '서명 검증' }],
+  partner: { name: 'SecureNote', url: requireEnv('SERVICE_A_BASE_URL') },
 };
 
 const { app, render, requireAuth, listen } = createServiceApp({

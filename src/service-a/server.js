@@ -6,8 +6,12 @@ import { createNotesRouter } from './notes/notesRouter.js';
 const service = {
   name: 'SecureNote',
   badge: 'Service A',
-  accent: '#2563eb',
-  partner: { name: 'SignDesk (서비스 B)', url: requireEnv('SERVICE_B_BASE_URL') },
+  accent: '#0066cc',
+  accentDark: '#004080',
+  accentWash: '#e7f1fa',
+  backgroundHue: 215,
+  backgroundSeed: 1201,
+  partner: { name: 'SignDesk', url: requireEnv('SERVICE_B_BASE_URL') },
 };
 
 const { app, render, requireAuth, requireApiAuth, listen } = createServiceApp({

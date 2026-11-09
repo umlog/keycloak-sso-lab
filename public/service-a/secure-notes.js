@@ -53,7 +53,17 @@ function fromBase64(base64) {
 
 function setStatus(message, isError = false) {
   statusLine.textContent = message;
-  statusLine.style.color = isError ? 'var(--bad)' : 'var(--ok)';
+  statusLine.className = `status ${isError ? 'bad' : 'ok'}`;
+}
+
+function createKeyValueRow(label, value) {
+  const row = document.createElement('tr');
+  const header = document.createElement('th');
+  header.textContent = label;
+  const cell = document.createElement('td');
+  cell.textContent = value;
+  row.append(header, cell);
+  return row;
 }
 
 function requirePassphrase() {
@@ -90,20 +100,35 @@ function renderNotes(notes) {
 
 function createNoteElement(note) {
   const item = document.createElement('article');
-  item.className = 'note-item';
+  item.className = 'note';
 
+  const head = document.createElement('div');
+  head.className = 'note-head';
   const title = document.createElement('strong');
   title.textContent = note.title;
-  const meta = document.createElement('div');
-  meta.className = 'muted';
-  meta.textContent = `${new Date(note.createdAt).toLocaleString('ko-KR')} · ${note.algorithm} · IV ${note.iv} · salt ${note.salt}`;
+  const createdAt = document.createElement('time');
+  createdAt.dateTime = note.createdAt;
+  createdAt.textContent = new Date(note.createdAt).toLocaleString('ko-KR');
+  head.append(title, createdAt);
+
+  const body = document.createElement('div');
+  body.className = 'note-body';
+  const table = document.createElement('table');
+  table.className = 'kv';
+  const ciphertextBytes = fromBase64(note.ciphertext).length;
+  table.append(
+    createKeyValueRow('algorithm', note.algorithm),
+    createKeyValueRow('iv', note.iv),
+    createKeyValueRow('salt', note.salt),
+    createKeyValueRow('length', `${ciphertextBytes} bytes (본문 ${ciphertextBytes - 16} + GCM 태그 16)`),
+  );
   const cipher = document.createElement('div');
-  cipher.className = 'cipher';
-  cipher.textContent = `암호문: ${note.ciphertext.slice(0, CIPHER_PREVIEW_CHARS)}${note.ciphertext.length > CIPHER_PREVIEW_CHARS ? '…' : ''}`;
+  cipher.className = 'hex';
+  cipher.textContent = `${note.ciphertext.slice(0, CIPHER_PREVIEW_CHARS)}${note.ciphertext.length > CIPHER_PREVIEW_CHARS ? '…' : ''}`;
   const plain = document.createElement('div');
 
   const decryptButton = document.createElement('button');
-  decryptButton.className = 'btn light';
+  decryptButton.className = 'btn secondary';
   decryptButton.type = 'button';
   decryptButton.textContent = '복호화';
   decryptButton.setAttribute('aria-label', `${note.title} 복호화`);
@@ -139,9 +164,10 @@ function createNoteElement(note) {
   });
 
   const actions = document.createElement('div');
-  actions.className = 'row';
+  actions.className = 'actions';
   actions.append(decryptButton, deleteButton);
-  item.append(title, meta, cipher, actions, plain);
+  body.append(table, cipher, actions, plain);
+  item.append(head, body);
   return item;
 }
 

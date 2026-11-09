@@ -31,5 +31,5 @@ src/core/auth/                  OIDC 클라이언트, 로그인/로그아웃 라
 src/service-a/                  SecureNote (암호문 저장 API)
 src/service-b/                  SignDesk (ECDSA 서명·검증)
 public/service-a/secure-notes.js  Web Crypto 암·복호화
-docs/                           발표 자료(PPT)와 동작 검증 스크린샷
+docs/                           발표 자료(PPT), 발표가이드.md, 동작 검증 스크린샷
 ```
