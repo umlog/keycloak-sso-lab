@@ -79,7 +79,7 @@ export function createAuthModule({ keycloak, clientId, baseUrl, registry, render
   });
 
   router.get('/logged-out', (req, res) => {
-    render(res, { title: '로그아웃', body: loggedOutPage(service), bare: true });
+    render(res, { title: '로그아웃', body: loggedOutPage(service) });
   });
 
   router.get('/token', requireAuth, async (req, res) => {
@@ -88,11 +88,7 @@ export function createAuthModule({ keycloak, clientId, baseUrl, registry, render
       .verifyIdToken(idToken)
       .then(({ claims, header }) => ({ ok: true, claims, header }))
       .catch((error) => ({ ok: false, error: error.code ?? error.message }));
-    render(res, {
-      title: 'ID 토큰 검증',
-      subtitle: '세션에 보관된 ID 토큰을 요청마다 Keycloak 공개키로 다시 검증합니다. 위조되었거나 다른 서비스용 토큰이면 여기서 실패합니다.',
-      body: tokenInspectionPage({ idToken, verification }),
-    });
+    render(res, { title: '로그인 토큰', body: tokenInspectionPage({ idToken, verification, clientId }) });
   });
 
   return { router, requireAuth, requireApiAuth };

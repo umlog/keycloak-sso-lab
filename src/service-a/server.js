@@ -2,15 +2,15 @@ import { requireEnv } from '../core/config.js';
 import { createServiceApp } from '../core/server/createServiceApp.js';
 import { createJsonFileStore } from '../core/storage/jsonFileStore.js';
 import { createNotesRouter } from './notes/notesRouter.js';
+import { NOTES_CSS, NOTES_LOGO } from './notes/notesStyles.js';
 
 const service = {
   name: 'SecureNote',
-  badge: 'Service A',
-  accent: '#0066cc',
-  accentDark: '#004080',
-  accentWash: '#e7f1fa',
-  backgroundHue: 215,
-  backgroundSeed: 1201,
+  accent: '#2f5bd3',
+  accentDark: '#2347a8',
+  accentWeak: '#e9effc',
+  logo: NOTES_LOGO,
+  extraCss: NOTES_CSS,
   partner: { name: 'SignDesk', url: requireEnv('SERVICE_B_BASE_URL') },
 };
 

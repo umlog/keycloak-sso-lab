@@ -3,16 +3,16 @@ import { createServiceApp } from '../core/server/createServiceApp.js';
 import { createJsonFileStore } from '../core/storage/jsonFileStore.js';
 import { loadOrCreateSigningKey } from './signing/signingKeyStore.js';
 import { createSigningRouter } from './signing/signingRouter.js';
+import { SIGNING_CSS, SIGNING_LOGO } from './signing/signingStyles.js';
 
 const service = {
   name: 'SignDesk',
-  badge: 'Service B',
-  accent: '#2f7d32',
-  accentDark: '#1b5e20',
-  accentWash: '#edf5ed',
-  backgroundHue: 150,
-  backgroundSeed: 2407,
-  extraLinks: [{ href: '/verify', label: '서명 검증' }],
+  accent: '#1f7a4d',
+  accentDark: '#175d3a',
+  accentWeak: '#e6f3ec',
+  logo: SIGNING_LOGO,
+  extraCss: SIGNING_CSS,
+  extraLinks: [{ href: '/verify', label: '서명 확인' }],
   partner: { name: 'SecureNote', url: requireEnv('SERVICE_A_BASE_URL') },
 };
 

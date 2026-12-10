@@ -1,20 +1,26 @@
-// SecureNote 클라이언트 측 암호화 (Web Crypto API)
-// 평문과 패스프레이즈는 브라우저 밖으로 나가지 않는다. 서버에는 {ciphertext, iv, salt} 만 저장된다.
+// SecureNote 브라우저 쪽 코드: 메모 암호화와 복호화 (Web Crypto API)
+// 평문과 비밀번호는 브라우저 밖으로 나가지 않는다. 서버에는 { ciphertext, iv, salt }만 저장된다.
 
 const PBKDF2_ITERATIONS = 600_000;
 const SALT_BYTES = 16;
 const IV_BYTES = 12;
-const CIPHER_PREVIEW_CHARS = 120;
+const GCM_TAG_BYTES = 16;
+const CIPHER_PREVIEW_CHARS = 160;
+const LOCK_ICON = '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M5 7V5a3 3 0 016 0v2" fill="none" stroke="currentColor" stroke-width="1.5"/><rect x="3" y="7" width="10" height="8" rx="1.5" fill="currentColor"/></svg>';
 
 const textEncoder = new TextEncoder();
 const textDecoder = new TextDecoder();
 
+const listElement = document.getElementById('notes');
 const form = document.getElementById('note-form');
+const view = document.getElementById('note-view');
+const statusLine = document.getElementById('status');
 const titleInput = document.getElementById('note-title');
 const bodyInput = document.getElementById('note-body');
 const passphraseInput = document.getElementById('passphrase');
-const statusLine = document.getElementById('status');
-const notesContainer = document.getElementById('notes');
+
+let notes = [];
+let selectedId = null;
 
 async function deriveKey(passphrase, salt) {
   const baseKey = await crypto.subtle.importKey('raw', textEncoder.encode(passphrase), 'PBKDF2', false, ['deriveKey']);
@@ -56,148 +62,162 @@ function setStatus(message, isError = false) {
   statusLine.className = `status ${isError ? 'bad' : 'ok'}`;
 }
 
-function createKeyValueRow(label, value) {
-  const row = document.createElement('tr');
-  const header = document.createElement('th');
-  header.textContent = label;
-  const cell = document.createElement('td');
-  cell.textContent = value;
-  row.append(header, cell);
-  return row;
-}
-
-function requirePassphrase() {
-  const passphrase = passphraseInput.value;
-  if (passphrase.length < 8) {
-    setStatus('패스프레이즈를 8자 이상 입력하세요.', true);
-    passphraseInput.focus();
-    return null;
-  }
-  return passphrase;
+function element(tag, className, text) {
+  const node = document.createElement(tag);
+  if (className) node.className = className;
+  if (text !== undefined) node.textContent = text;
+  return node;
 }
 
 async function requestJson(url, options) {
   const response = await fetch(url, options);
   if (response.status === 401) {
     window.location.href = '/login?returnTo=/';
-    throw new Error('세션이 만료되었습니다.');
+    throw new Error('로그인이 만료되었습니다.');
   }
   if (!response.ok) {
     const body = await response.json().catch(() => ({}));
-    throw new Error(body.error ?? `요청 실패 (${response.status})`);
+    throw new Error(body.error ?? `요청이 실패했습니다 (${response.status}).`);
   }
   return response.status === 204 ? null : response.json();
 }
 
-function renderNotes(notes) {
-  notesContainer.replaceChildren();
+function renderList() {
+  listElement.replaceChildren();
   if (notes.length === 0) {
-    notesContainer.innerHTML = '<p class="muted">아직 저장된 메모가 없습니다.</p>';
+    listElement.append(element('li', 'empty', '아직 메모가 없습니다. 오른쪽에서 첫 메모를 써 보세요.'));
     return;
   }
-  notes.forEach((note) => notesContainer.append(createNoteElement(note)));
+  for (const note of notes) {
+    const item = element('li');
+    const button = element('button', 'note-item');
+    button.type = 'button';
+    button.setAttribute('aria-current', String(note.id === selectedId));
+    button.innerHTML = LOCK_ICON;
+    const time = element('time', '', new Date(note.createdAt).toLocaleString('ko-KR'));
+    time.dateTime = note.createdAt;
+    button.append(element('strong', '', note.title), time);
+    button.addEventListener('click', () => openNote(note.id));
+    item.append(button);
+    listElement.append(item);
+  }
 }
 
-function createNoteElement(note) {
-  const item = document.createElement('article');
-  item.className = 'note';
+function showForm() {
+  selectedId = null;
+  view.hidden = true;
+  form.hidden = false;
+  setStatus('');
+  renderList();
+}
 
-  const head = document.createElement('div');
-  head.className = 'note-head';
-  const title = document.createElement('strong');
-  title.textContent = note.title;
-  const createdAt = document.createElement('time');
-  createdAt.dateTime = note.createdAt;
-  createdAt.textContent = new Date(note.createdAt).toLocaleString('ko-KR');
-  head.append(title, createdAt);
+function openNote(noteId) {
+  const note = notes.find((candidate) => candidate.id === noteId);
+  if (!note) return;
+  selectedId = noteId;
+  form.hidden = true;
+  view.hidden = false;
+  setStatus('');
+  renderList();
 
-  const body = document.createElement('div');
-  body.className = 'note-body';
-  const table = document.createElement('table');
-  table.className = 'kv';
-  const ciphertextBytes = fromBase64(note.ciphertext).length;
-  table.append(
-    createKeyValueRow('algorithm', note.algorithm),
-    createKeyValueRow('iv', note.iv),
-    createKeyValueRow('salt', note.salt),
-    createKeyValueRow('length', `${ciphertextBytes} bytes (본문 ${ciphertextBytes - 16} + GCM 태그 16)`),
-  );
-  const cipher = document.createElement('div');
-  cipher.className = 'hex';
-  cipher.textContent = `${note.ciphertext.slice(0, CIPHER_PREVIEW_CHARS)}${note.ciphertext.length > CIPHER_PREVIEW_CHARS ? '…' : ''}`;
-  const plain = document.createElement('div');
+  const locked = element('div', 'locked');
+  const lockedHead = element('div', 'locked-head');
+  lockedHead.innerHTML = LOCK_ICON;
+  lockedHead.append('잠긴 메모: 서버에 저장된 내용은 이것뿐입니다');
+  const preview = note.ciphertext.length > CIPHER_PREVIEW_CHARS ? `${note.ciphertext.slice(0, CIPHER_PREVIEW_CHARS)}…` : note.ciphertext;
+  const info = element('dl', 'info');
+  const bytes = fromBase64(note.ciphertext).length;
+  [['암호문', preview], ['IV', note.iv], ['salt', note.salt], ['길이', `${bytes}바이트 (내용 ${bytes - GCM_TAG_BYTES} + 인증 태그 ${GCM_TAG_BYTES})`]].forEach(([label, value]) => {
+    info.append(element('dt', '', label), element('dd', 'hash', value));
+  });
+  locked.append(lockedHead, info);
 
-  const decryptButton = document.createElement('button');
-  decryptButton.className = 'btn secondary';
-  decryptButton.type = 'button';
-  decryptButton.textContent = '복호화';
-  decryptButton.setAttribute('aria-label', `${note.title} 복호화`);
-  decryptButton.addEventListener('click', async () => {
-    const passphrase = requirePassphrase();
-    if (!passphrase) return;
+  const label = element('label', '', '메모 비밀번호');
+  label.htmlFor = 'unlock-passphrase';
+  const input = element('input');
+  input.id = 'unlock-passphrase';
+  input.type = 'password';
+  input.autocomplete = 'off';
+  const opened = element('div');
+  const buttons = element('div', 'buttons');
+  const openButton = element('button', 'btn', '열기');
+  openButton.type = 'button';
+  openButton.id = 'unlock';
+  const deleteButton = element('button', 'btn red', '삭제');
+  deleteButton.type = 'button';
+  buttons.append(openButton, deleteButton);
+
+  openButton.addEventListener('click', async () => {
+    if (!input.value) {
+      setStatus('메모 비밀번호를 입력하세요.', true);
+      input.focus();
+      return;
+    }
+    setStatus('여는 중…');
     try {
-      setStatus('복호화 중… (PBKDF2 키 유도)');
-      const plaintext = await decryptNote(note, passphrase);
-      plain.className = 'plain';
-      plain.textContent = plaintext;
-      setStatus(`"${note.title}" 복호화 성공 — GCM 인증 태그 검증 통과`);
+      const plaintext = await decryptNote(note, input.value);
+      opened.className = 'opened';
+      opened.textContent = plaintext;
+      setStatus('메모를 열었습니다.');
     } catch {
-      plain.className = '';
-      plain.textContent = '';
-      setStatus('복호화 실패: 패스프레이즈가 틀렸거나 암호문이 변조되었습니다 (GCM 인증 태그 불일치).', true);
+      opened.className = '';
+      opened.textContent = '';
+      setStatus('비밀번호가 맞지 않아 열 수 없습니다. 암호문 끝의 인증 태그가 일치하지 않았습니다.', true);
     }
   });
+  input.addEventListener('keydown', (event) => { if (event.key === 'Enter') openButton.click(); });
 
-  const deleteButton = document.createElement('button');
-  deleteButton.className = 'btn danger';
-  deleteButton.type = 'button';
-  deleteButton.textContent = '삭제';
-  deleteButton.setAttribute('aria-label', `${note.title} 삭제`);
   deleteButton.addEventListener('click', async () => {
     try {
       await requestJson(`/api/notes/${encodeURIComponent(note.id)}`, { method: 'DELETE' });
-      await loadNotes();
+      notes = notes.filter((candidate) => candidate.id !== note.id);
+      showForm();
       setStatus('메모를 삭제했습니다.');
     } catch (error) {
       setStatus(error.message, true);
     }
   });
 
-  const actions = document.createElement('div');
-  actions.className = 'actions';
-  actions.append(decryptButton, deleteButton);
-  body.append(table, cipher, actions, plain);
-  item.append(head, body);
-  return item;
+  const heading = element('h1', '', note.title);
+  const meta = element('p', 'muted', `${new Date(note.createdAt).toLocaleString('ko-KR')}에 저장`);
+  view.replaceChildren(heading, meta, locked, label, input, buttons, opened);
+  input.focus();
 }
 
 async function loadNotes() {
   try {
-    renderNotes(await requestJson('/api/notes'));
+    notes = await requestJson('/api/notes');
+    renderList();
   } catch (error) {
-    notesContainer.innerHTML = '';
-    setStatus(`메모를 불러오지 못했습니다: ${error.message}`, true);
+    listElement.replaceChildren(element('li', 'empty', '메모 목록을 불러오지 못했습니다.'));
+    setStatus(error.message, true);
   }
 }
 
 form.addEventListener('submit', async (event) => {
   event.preventDefault();
-  const passphrase = requirePassphrase();
-  if (!passphrase) return;
+  if (passphraseInput.value.length < 8) {
+    setStatus('메모 비밀번호는 8자 이상이어야 합니다.', true);
+    passphraseInput.focus();
+    return;
+  }
   try {
-    setStatus('암호화 중… (PBKDF2 키 유도)');
-    const encrypted = await encryptNote(bodyInput.value, passphrase);
-    await requestJson('/api/notes', {
+    setStatus('암호화하는 중…');
+    const encrypted = await encryptNote(bodyInput.value, passphraseInput.value);
+    const saved = await requestJson('/api/notes', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ title: titleInput.value, ...encrypted }),
     });
     form.reset();
-    await loadNotes();
-    setStatus('암호화된 메모를 저장했습니다. 서버에는 암호문만 전송되었습니다.');
+    notes = [saved, ...notes];
+    openNote(saved.id);
+    setStatus('암호화해서 저장했습니다.');
   } catch (error) {
-    setStatus(`저장 실패: ${error.message}`, true);
+    setStatus(`저장하지 못했습니다. ${error.message}`, true);
   }
 });
+
+document.getElementById('new-note').addEventListener('click', showForm);
 
 loadNotes();
