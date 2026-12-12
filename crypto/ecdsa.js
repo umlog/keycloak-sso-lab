@@ -1,11 +1,11 @@
-// ECDSA 직접 구현 (6강 Applied Elliptic Curve, 14~21쪽 순서 그대로)
+// ECDSA 직접 구현 (강의 Applied Elliptic Curve 순서 그대로)
 // 큰 수 계산을 위해 JavaScript BigInt(숫자 뒤에 n)를 쓴다.
 const crypto = require("crypto");
 
 // ── 곡선 (Global Domain Parameters) ─────────────────────────────
 // y^2 = x^3 + a·x + b (mod p), 기준점 G, G 의 위수 n (n·G = O 가 되는 가장 작은 양의 정수)
 
-// 강의 예제 곡선 E23(1, 1) (17쪽)
+// 강의 예제 곡선 E23(1, 1)
 const E23 = {
   name: "E23(1,1)",
   p: 23n,
@@ -15,7 +15,7 @@ const E23 = {
   n: 7n,
 };
 
-// 실제 서비스에 쓰는 곡선 secp256k1 (22쪽, 블록체인에서 쓰는 곡선)
+// 실제 서비스에 쓰는 곡선 secp256k1 (블록체인에서 쓰는 곡선)
 const SECP256K1 = {
   name: "secp256k1",
   p: 0xfffffffffffffffffffffffffffffffffffffffffffffffffffffffefffffc2fn,
@@ -28,7 +28,7 @@ const SECP256K1 = {
   n: 0xfffffffffffffffffffffffffffffffebaaedce6af48a03bbfd25e8cd0364141n,
 };
 
-// ── 유한체 계산 (4강 Finite Field) ──────────────────────────────
+// ── 유한체 계산 (Finite Field) ──────────────────────────────────
 // 음수도 0 ~ m-1 범위로 맞춘다
 function mod(a, m) {
   const r = a % m;
@@ -48,7 +48,7 @@ function inverse(a, m) {
   return mod(oldS, m);
 }
 
-// ── 타원곡선 점 계산 (5강 Elliptic Curve Arithmetic) ────────────
+// ── 타원곡선 점 계산 (Elliptic Curve Arithmetic) ────────────────
 // 무한원점 O 는 null 로 나타낸다
 function addPoints(P, Q, curve) {
   const { p, a } = curve;
@@ -97,13 +97,13 @@ function hashMessage(message) {
   return BigInt("0x" + crypto.createHash("sha256").update(message, "utf8").digest("hex"));
 }
 
-// ── ECDSA (6강 14~21쪽) ─────────────────────────────────────────
-// 키 만들기 (19쪽): 개인키 d ∈ [1, n-1], 공개키 Q = d·G
+// ── ECDSA ───────────────────────────────────────────────────────
+// 키 만들기: 개인키 d ∈ [1, n-1], 공개키 Q = d·G
 function generateKeyPair(curve, d = randomScalar(curve.n)) {
   return { d, Q: multiply(d, curve.G, curve) };
 }
 
-// 서명 (20쪽). 계산 과정을 같이 돌려준다 (발표용)
+// 서명. 계산 과정을 같이 돌려준다 (발표용)
 function sign(e, d, curve, fixedK) {
   const { n, G } = curve;
   while (true) {
@@ -118,7 +118,7 @@ function sign(e, d, curve, fixedK) {
   }
 }
 
-// 검증 (21쪽). 계산 과정을 같이 돌려준다 (발표용)
+// 검증. 계산 과정을 같이 돌려준다 (발표용)
 function verify(e, signature, Q, curve) {
   const { n, G } = curve;
   const { r, s } = signature;
