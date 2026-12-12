@@ -1,0 +1,33 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <%- include('partials/head', { title: 'Mall B - 영수증' }) %>
+</head>
+<body>
+  <%- include('partials/navbar', { user: user }) %>
+
+  <main>
+    <h1>구매 영수증</h1>
+    <p class="muted">몰 B가 개인키 d로 이 영수증에 ECDSA 서명을 했습니다. 몰 A에서 몰 B의 공개키로 진짜인지 확인할 수 있습니다.</p>
+
+    <h2>영수증 내용 (m)</h2>
+    <pre class="receipt" id="receipt-message"><%= receipt.message %></pre>
+
+    <h2>서명 계산 (6강 20쪽 순서)</h2>
+    <table class="info steps">
+      <tr><th>1. 난수 k</th><td>매번 새로 뽑는 비밀값이라 표시하지 않음 (k가 알려지면 개인키 d를 계산할 수 있음)</td></tr>
+      <tr><th>4. e = H(m) (SHA-256)</th><td class="mono"><%= e %></td></tr>
+      <tr><th>2. r = (k·G 의 x) mod n</th><td class="mono" id="sig-r"><%= receipt.signature.r %></td></tr>
+      <tr><th>5. s = k⁻¹(e + d·r) mod n</th><td class="mono" id="sig-s"><%= receipt.signature.s %></td></tr>
+    </table>
+
+    <h2>몰 B 공개키 Q = d·G (secp256k1)</h2>
+    <table class="info">
+      <tr><th>Q.x</th><td class="mono"><%= publicKey.x %></td></tr>
+      <tr><th>Q.y</th><td class="mono"><%= publicKey.y %></td></tr>
+    </table>
+
+    <p style="margin-top:24px"><a class="btn" id="verify-link" href="<%= verifyUrl %>">몰 A에서 이 영수증 확인하기</a></p>
+  </main>
+</body>
+</html>

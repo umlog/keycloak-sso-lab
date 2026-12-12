@@ -1,0 +1,19 @@
+{
+  "name": "mall-a",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Mall A (dweb-client-1): Keycloak SSO client",
+  "main": "app.js",
+  "scripts": {
+    "start": "node app.js"
+  },
+  "dependencies": {
+    "dotenv": "^17.2.3",
+    "ejs": "^3.1.10",
+    "express": "^5.1.0",
+    "express-session": "^1.18.2",
+    "jose": "^4.15.9",
+    "openid-client": "^5.7.1",
+    "passport": "^0.7.0"
+  }
+}

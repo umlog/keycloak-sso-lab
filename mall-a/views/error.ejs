@@ -1,0 +1,14 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <%- include('partials/head', { title: 'Mall A - 오류' }) %>
+</head>
+<body>
+  <%- include('partials/navbar', { user: user }) %>
+  <main>
+    <h1>요청을 처리하지 못했습니다</h1>
+    <p class="muted"><%= message %></p>
+    <a class="btn" href="/">처음으로</a>
+  </main>
+</body>
+</html>

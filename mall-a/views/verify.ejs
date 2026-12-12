@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <%- include('partials/head', { title: 'Mall A - 영수증 확인' }) %>
+</head>
+<body>
+  <%- include('partials/navbar', { user: user }) %>
+
+  <main>
+    <h1>몰 B 영수증 확인</h1>
+    <p class="muted">몰 B가 ECDSA로 서명한 영수증을 몰 B의 공개키로 확인합니다. 내용을 한 글자라도 바꾸면 확인에 실패합니다.</p>
+
+    <% if (result) { %>
+      <div class="result <%= result.valid ? 'ok' : 'bad' %>" id="verify-result" data-valid="<%= result.valid %>">
+        <%= result.valid ? '진짜 영수증입니다. 몰 B가 서명한 내용 그대로입니다.' : '확인 실패: 내용이 바뀌었거나 몰 B가 서명한 것이 아닙니다.' %>
+      </div>
+
+      <% if (result.steps) { %>
+        <h2>검증 계산 (6강 21쪽 순서)</h2>
+        <table class="info steps">
+          <tr><th>2. e = H(m)</th><td class="mono"><%= ecdsa_hex(result.steps.e) %></td></tr>
+          <tr><th>3. w = s⁻¹ mod n</th><td class="mono"><%= ecdsa_hex(result.steps.w) %></td></tr>
+          <tr><th>4. u1 = e·w mod n</th><td class="mono"><%= ecdsa_hex(result.steps.u1) %></td></tr>
+          <tr><th>4. u2 = r·w mod n</th><td class="mono"><%= ecdsa_hex(result.steps.u2) %></td></tr>
+          <tr><th>5. X = u1·G + u2·Q 의 x</th><td class="mono"><%= result.steps.X ? ecdsa_hex(result.steps.X.x) : 'O (무한원점)' %></td></tr>
+          <tr><th>6. v = x mod n</th><td class="mono"><%= result.steps.v !== undefined ? ecdsa_hex(result.steps.v) : '-' %></td></tr>
+          <tr><th>r</th><td class="mono"><%= signature.r %></td></tr>
+          <tr><th>v == r ?</th><td><b><%= result.valid ? '같음 → 검증 성공' : '다름 → 검증 실패' %></b></td></tr>
+        </table>
+      <% } else if (result.reason) { %>
+        <p class="muted"><%= result.reason %></p>
+      <% } %>
+    <% } %>
+
+    <h2>영수증</h2>
+    <form method="post" action="/receipts/verify" class="form">
+      <label for="message">영수증 내용 (m)</label>
+      <textarea id="message" name="message" rows="7" class="mono" required><%= message %></textarea>
+      <label for="r">서명 r</label>
+      <input id="r" name="r" class="mono" value="<%= signature.r %>" required />
+      <label for="s">서명 s</label>
+      <input id="s" name="s" class="mono" value="<%= signature.s %>" required />
+      <button class="btn" type="submit">서명 확인하기</button>
+    </form>
+
+    <h2>몰 B 공개키 Q</h2>
+    <table class="info">
+      <tr><th>곡선</th><td><%= publicKey.curve %></td></tr>
+      <tr><th>Q.x</th><td class="mono"><%= publicKey.Q.x %></td></tr>
+      <tr><th>Q.y</th><td class="mono"><%= publicKey.Q.y %></td></tr>
+    </table>
+    <p class="muted small">몰 B의 <code>/api/public-key</code>에서 받아 온 값입니다. 개인키 d는 몰 B만 갖고 있습니다.</p>
+  </main>
+</body>
+</html>

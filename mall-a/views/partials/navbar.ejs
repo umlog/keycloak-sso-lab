@@ -1,0 +1,16 @@
+<nav class="navbar">
+  <a class="logo" href="/">Mall A <span>(dweb-client-1)</span></a>
+
+  <div class="nav-right">
+    <% if (user) { %>
+      <a href="/products">상품</a>
+      <a href="/receipts/verify">영수증 확인</a>
+      <a href="/ecdsa-example">ECDSA 예제</a>
+      <a href="/profile">내 정보</a>
+      <span class="who"><%= user.name %></span>
+      <a class="btn line" href="/logout">로그아웃</a>
+    <% } else { %>
+      <a class="btn" href="/login">로그인</a>
+    <% } %>
+  </div>
+</nav>

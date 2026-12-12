@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <%- include('partials/head', { title: 'Mall B - 상품' }) %>
+</head>
+<body>
+  <%- include('partials/navbar', { user: user }) %>
+
+  <main>
+    <h1>패션 아이템 목록</h1>
+    <p class="muted"><%= user.name %> 님, 환영합니다. 구매하면 ECDSA로 서명한 영수증을 드립니다.</p>
+
+    <ul class="product-list">
+      <% products.forEach((product) => { %>
+        <li>
+          <span><%= product.name %></span>
+          <span class="buy">
+            <span><%= won(product.price) %></span>
+            <form method="post" action="/buy">
+              <input type="hidden" name="product" value="<%= product.id %>" />
+              <button class="btn small" type="submit">구매하기</button>
+            </form>
+          </span>
+        </li>
+      <% }) %>
+    </ul>
+
+    <% if (receipts.length) { %>
+      <h2>내 영수증</h2>
+      <ul class="product-list">
+        <% receipts.forEach((receipt) => { %>
+          <li><a href="/receipts/<%= receipt.id %>"><%= receipt.item %> (주문 <%= receipt.id %>)</a><span><%= won(receipt.price) %></span></li>
+        <% }) %>
+      </ul>
+    <% } %>
+  </main>
+</body>
+</html>

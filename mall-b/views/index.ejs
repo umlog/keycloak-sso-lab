@@ -1,0 +1,20 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <%- include('partials/head', { title: 'Mall B' }) %>
+</head>
+<body>
+  <%- include('partials/navbar', { user: user }) %>
+
+  <main>
+    <h1>패션 쇼핑몰</h1>
+    <p class="muted">신상 패션 아이템을 만나보세요.</p>
+
+    <% if (!user) { %>
+      <a class="btn" href="/login">로그인하고 쇼핑 시작하기</a>
+    <% } else { %>
+      <a class="btn" href="/products">상품 둘러보기</a>
+    <% } %>
+  </main>
+</body>
+</html>
