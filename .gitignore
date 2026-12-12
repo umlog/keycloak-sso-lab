@@ -6,3 +6,9 @@ data/
 mall-*/.env
 mall-*/node_modules/
 mall-*/data/
+
+# 개인 문서가 실수로 올라가지 않게
+*.pdf
+
+# 발표 자료, 대본, 스크린샷, 영상은 저장소에 올리지 않음
+docs/
