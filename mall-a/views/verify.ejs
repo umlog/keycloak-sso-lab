@@ -16,16 +16,16 @@
       </div>
 
       <% if (result.steps) { %>
-        <h2>검증 계산 (6강 21쪽 순서)</h2>
+        <h2>검증 계산</h2>
         <table class="info steps">
           <tr><th>2. e = H(m)</th><td class="mono"><%= ecdsa_hex(result.steps.e) %></td></tr>
           <tr><th>3. w = s⁻¹ mod n</th><td class="mono"><%= ecdsa_hex(result.steps.w) %></td></tr>
           <tr><th>4. u1 = e·w mod n</th><td class="mono"><%= ecdsa_hex(result.steps.u1) %></td></tr>
           <tr><th>4. u2 = r·w mod n</th><td class="mono"><%= ecdsa_hex(result.steps.u2) %></td></tr>
-          <tr><th>5. X = u1·G + u2·Q 의 x</th><td class="mono"><%= result.steps.X ? ecdsa_hex(result.steps.X.x) : 'O (무한원점)' %></td></tr>
+          <tr><th>5. X = u1·G + u2·Q의 x</th><td class="mono"><%= result.steps.X ? ecdsa_hex(result.steps.X.x) : 'O (무한원점)' %></td></tr>
           <tr><th>6. v = x mod n</th><td class="mono"><%= result.steps.v !== undefined ? ecdsa_hex(result.steps.v) : '-' %></td></tr>
           <tr><th>r</th><td class="mono"><%= signature.r %></td></tr>
-          <tr><th>v == r ?</th><td><b><%= result.valid ? '같음 → 검증 성공' : '다름 → 검증 실패' %></b></td></tr>
+          <tr><th>v == r ?</th><td><b><%= result.valid ? '같습니다. 검증 성공' : '다릅니다. 검증 실패' %></b></td></tr>
         </table>
       <% } else if (result.reason) { %>
         <p class="muted"><%= result.reason %></p>

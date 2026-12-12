@@ -11,29 +11,29 @@
   %>
   <main>
     <h1>강의 ECDSA 예제를 코드로 계산하기</h1>
-    <p class="muted">6강 17~21쪽의 작은 곡선 예제를 이 몰이 쓰는 ECDSA 코드(<code>crypto/ecdsa.js</code>)로 그대로 계산한 결과입니다. 실제 영수증 서명은 같은 코드에 곡선만 secp256k1로 바꿔서 씁니다.</p>
+    <p class="muted">강의에 나온 작은 곡선 예제를 이 몰이 쓰는 ECDSA 코드(<code>crypto/ecdsa.js</code>)로 그대로 계산한 결과입니다. 실제 영수증 서명은 같은 코드에 곡선만 secp256k1로 바꿔서 씁니다.</p>
 
-    <h2>곡선과 기준점 (17쪽)</h2>
+    <h2>곡선과 기준점</h2>
     <table class="info">
       <tr><th>곡선</th><td>E<sub>23</sub>(1, 1): y² = x³ + x + 1 (mod 23)</td></tr>
       <tr><th>기준점 G</th><td><%= pt(curve.G) %></td></tr>
-      <tr><th>위수 n</th><td><%= curve.n %> (n·G = O 가 되는 가장 작은 n)</td></tr>
+      <tr><th>위수 n</th><td><%= curve.n %> (n·G = O가 되는 가장 작은 n)</td></tr>
     </table>
 
-    <h2>G 의 배수 (18쪽 그림)</h2>
+    <h2>G의 배수</h2>
     <table class="info">
       <% multiples.forEach(({ k, point }) => { %>
         <tr><th><%= k %>G</th><td><%= pt(point) %></td></tr>
       <% }) %>
     </table>
 
-    <h2>키 만들기 (19쪽)</h2>
+    <h2>키 만들기</h2>
     <table class="info">
       <tr><th>개인키 d</th><td>4</td></tr>
       <tr><th>공개키 Q = d·G</th><td><%= pt(Q) %></td></tr>
     </table>
 
-    <h2>서명 (20쪽)</h2>
+    <h2>서명</h2>
     <table class="info">
       <tr><th>1. 난수 k</th><td><%= signed.steps.k %></td></tr>
       <tr><th>2. P = k·G, r = x mod n</th><td>P = <%= pt(signed.steps.P) %>, r = <%= signed.r %></td></tr>
@@ -43,19 +43,19 @@
       <tr><th>6. 서명 (r, s)</th><td><b>(<%= signed.r %>, <%= signed.s %>)</b></td></tr>
     </table>
 
-    <h2>검증 (21쪽)</h2>
+    <h2>검증</h2>
     <table class="info">
       <tr><th>3. w = s⁻¹ mod n</th><td><%= verified.steps.w %></td></tr>
       <tr><th>4. u1 = e·w mod n</th><td><%= verified.steps.u1 %> (101 × 4 = 404, 404 mod 7 = 5)</td></tr>
       <tr><th>4. u2 = r·w mod n</th><td><%= verified.steps.u2 %> (6 × 4 = 24, 24 mod 7 = 3)</td></tr>
       <tr><th>5. X = u1·G + u2·Q</th><td><%= pt(verified.steps.X) %></td></tr>
       <tr><th>6. v = x mod n</th><td><%= verified.steps.v %></td></tr>
-      <tr><th>v == r ?</th><td><b><%= verified.valid ? '같음 → 검증 성공' : '다름 → 검증 실패' %></b></td></tr>
+      <tr><th>v == r ?</th><td><b><%= verified.valid ? '같습니다. 검증 성공' : '다릅니다. 검증 실패' %></b></td></tr>
     </table>
     <p class="note">
-      강의 21쪽에는 X = 4G = (13, 7)로 적혀 있는데, 404 mod 7 = 5 이므로 실제로는 X = 5G + 3·(4G) = 17G = 3G = (13, 16)입니다.
-      검증에서 나오는 X 는 서명할 때의 P = k·G = 3G 와 같아야 하므로 (13, 16)이 맞습니다.
-      3G 와 4G 는 x 좌표가 13으로 같아서(4G = −3G) v = 6 = r 이라는 결론은 그대로입니다.
+      강의 예제에는 X = 4G = (13, 7)로 적혀 있는데, 404 mod 7 = 5이므로 실제로는 X = 5G + 3·(4G) = 17G = 3G = (13, 16)입니다.
+      검증에서 나오는 X는 서명할 때의 P = k·G = 3G와 같아야 하므로 (13, 16)이 맞습니다.
+      3G와 4G는 x좌표가 13으로 같아서(4G = −3G) v = 6 = r이라는 결론은 그대로입니다.
     </p>
   </main>
 </body>

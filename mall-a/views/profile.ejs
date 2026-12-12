@@ -28,7 +28,7 @@
 
     <h2>로그인 정보</h2>
     <table class="info" id="sso-info">
-      <tr><th>로그인 방법</th><td id="login-method"><%= user.viaSso ? 'SSO로 자동 로그인 (다른 몰에서 한 로그인을 그대로 씀)' : '이 몰에서 Keycloak 로그인' %></td></tr>
+      <tr><th>로그인 방법</th><td id="login-method"><%= user.viaSso ? 'SSO로 자동 로그인 (다른 몰에서 한 로그인을 그대로 씁니다)' : '이 몰에서 Keycloak 로그인' %></td></tr>
       <tr><th>Keycloak 세션 ID (sid)</th><td class="mono" id="sid"><%= user.sid %></td></tr>
       <tr><th>처음 로그인한 시각 (auth_time)</th><td><%= time(user.authTime) %></td></tr>
       <tr><th>이 몰에 들어온 시각 (iat)</th><td><%= time(user.issuedAt) %></td></tr>

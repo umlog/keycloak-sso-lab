@@ -55,7 +55,7 @@ app.use(passport.session());
 passport.serializeUser((user, done) => done(null, user));
 passport.deserializeUser((user, done) => done(null, user));
 
-// Keycloak 세션 ID(sid) → 이 몰의 세션 ID 목록. 백채널 로그아웃 때 어떤 세션을 지울지 찾는 데 쓴다.
+// Keycloak 세션 ID(sid)마다 이 몰의 세션 ID 목록을 둔다. 백채널 로그아웃 때 어떤 세션을 지울지 찾는 데 쓴다.
 const sessionsByKeycloakSid = new Map();
 
 // 로그인해야 볼 수 있는 페이지 앞에 붙이는 검사
@@ -167,7 +167,7 @@ async function setupAuth() {
         issuer: issuer.issuer,
         audience: KEYCLOAK_CLIENT_ID,
       });
-      if (!payload.events || !(BACKCHANNEL_LOGOUT_EVENT in payload.events)) throw new Error("로그아웃 이벤트가 아님");
+      if (!payload.events || !(BACKCHANNEL_LOGOUT_EVENT in payload.events)) throw new Error("로그아웃 이벤트가 아닙니다");
 
       const ids = [...(sessionsByKeycloakSid.get(payload.sid) ?? [])];
       sessionsByKeycloakSid.delete(payload.sid);
@@ -180,7 +180,7 @@ async function setupAuth() {
     }
   });
 
-  // ⑩ 몰 B 영수증 확인: 몰 B 에서 영수증과 공개키를 받아 와서 ECDSA 서명을 확인한다 (6강 21쪽)
+  // ⑩ 몰 B 영수증 확인: 몰 B 에서 영수증과 공개키를 받아 와서 ECDSA 서명을 확인한다
   app.get("/receipts/verify", ensureAuthenticated, async (req, res, next) => {
     try {
       let message = "";
@@ -208,7 +208,7 @@ async function setupAuth() {
     }
   });
 
-  // ⑪ 강의 6강 17~21쪽 예제를 코드로 계산해서 보여준다
+  // ⑪ 강의 ECDSA 예제를 코드로 계산해서 보여준다
   app.get("/ecdsa-example", ensureAuthenticated, (req, res) => {
     const curve = ecdsa.E23;
     const multiples = [1n, 2n, 3n, 4n, 5n, 6n, 7n].map((k) => ({ k, point: ecdsa.multiply(k, curve.G, curve) }));
