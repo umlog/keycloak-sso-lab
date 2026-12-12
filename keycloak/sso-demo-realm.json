@@ -680,7 +680,7 @@
       "enabled": true,
       "alwaysDisplayInConsole": false,
       "clientAuthenticatorType": "client-secret",
-      "secret": "**********",
+      "secret": "mall-a-demo-secret",
       "redirectUris": [
         "http://localhost:9000/callback"
       ],
@@ -734,7 +734,7 @@
       "enabled": true,
       "alwaysDisplayInConsole": false,
       "clientAuthenticatorType": "client-secret",
-      "secret": "**********",
+      "secret": "mall-b-demo-secret",
       "redirectUris": [
         "http://localhost:9001/callback"
       ],
@@ -1547,32 +1547,6 @@
   "enabledEventTypes": [],
   "adminEventsEnabled": false,
   "adminEventsDetailsEnabled": false,
-  "identityProviders": [
-    {
-      "alias": "google",
-      "displayName": "Google",
-      "internalId": "5fbd01a2-852a-49e1-a3ed-b229b61f9589",
-      "providerId": "google",
-      "enabled": true,
-      "updateProfileFirstLoginMode": "on",
-      "trustEmail": true,
-      "storeToken": false,
-      "addReadTokenRoleOnCreate": false,
-      "authenticateByDefault": false,
-      "linkOnly": false,
-      "hideOnLogin": false,
-      "firstBrokerLoginFlowAlias": "first broker login",
-      "config": {
-        "syncMode": "IMPORT",
-        "hostedDomain": "inu.ac.kr",
-        "clientSecret": "**********",
-        "clientId": "YOUR_GOOGLE_CLIENT_ID",
-        "prompt": "select_account",
-        "defaultScope": "openid profile email"
-      }
-    }
-  ],
-  "identityProviderMappers": [],
   "components": {
     "org.keycloak.services.clientregistration.policy.ClientRegistrationPolicy": [
       {
@@ -2484,5 +2458,22 @@
   },
   "clientPolicies": {
     "policies": []
-  }
+  },
+  "users": [
+    {
+      "username": "alice",
+      "enabled": true,
+      "email": "alice@sso-lab.test",
+      "emailVerified": true,
+      "firstName": "Alice",
+      "lastName": "Kim",
+      "credentials": [
+        {
+          "type": "password",
+          "value": "alice1234",
+          "temporary": false
+        }
+      ]
+    }
+  ]
 }
