@@ -1,0 +1,9 @@
+{
+  "name": "keycloak-sso-lab",
+  "version": "2.0.0",
+  "private": true,
+  "description": "Keycloak SSO: Mall A (dweb-client-1), Mall B (dweb-client-2), ECDSA receipts",
+  "scripts": {
+    "test": "node --test crypto/ecdsa.test.js"
+  }
+}
