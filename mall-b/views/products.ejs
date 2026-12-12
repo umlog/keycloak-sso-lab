@@ -29,7 +29,7 @@
       <h2>내 영수증</h2>
       <ul class="product-list">
         <% receipts.forEach((receipt) => { %>
-          <li><a href="/receipts/<%= receipt.id %>"><%= receipt.item %> (주문 <%= receipt.id %>)</a><span><%= won(receipt.price) %></span></li>
+          <li><a href="/receipts/<%= receipt.id %>"><%= receipt.item %> (주문 <%= receipt.orderId %>)</a><span><%= won(receipt.price) %></span></li>
         <% }) %>
       </ul>
     <% } %>

@@ -1,6 +1,6 @@
 // 몰 B (dweb-client-2) - 패션 쇼핑몰
 // 교수님 Dweb-Incheon/SSO 의 dweb-client-2/app.js 를 바탕으로 만들었다.
-// 더한 것: SSO 확인 정보, 백채널 로그아웃, 구매 영수증 ECDSA 서명 (6강)
+// 더한 것: SSO 확인 정보, 백채널 로그아웃, 구매 영수증 ECDSA 서명
 require("dotenv").config();
 
 const express = require("express");
@@ -37,19 +37,32 @@ const PRODUCTS = [
   { id: "sneakers", name: "스니커즈 한정판", price: 129000 },
 ];
 
-// ── 서명 키 (6강 19쪽: 개인키 d, 공개키 Q = d·G) ─────────────────
+// ── 서명 키 (개인키 d, 공개키 Q = d·G) ───────────────────────────
 // 처음 실행할 때 한 번 만들고 파일에 저장한다. 개인키 d 는 이 몰 밖으로 나가지 않는다.
-fs.mkdirSync(DATA_DIR, { recursive: true });
+// 폴더와 파일은 내 계정만 읽고 쓸 수 있게 만든다 (0o700, 0o600). 'wx' 는 파일이 이미 있으면 덮어쓰지 않는다.
+const OWNER_ONLY_DIR = 0o700;
+const OWNER_ONLY_FILE = 0o600;
+fs.mkdirSync(DATA_DIR, { recursive: true, mode: OWNER_ONLY_DIR });
 if (!fs.existsSync(KEY_FILE)) {
   const { d, Q } = ecdsa.generateKeyPair(ecdsa.SECP256K1);
-  fs.writeFileSync(KEY_FILE, JSON.stringify({ d: ecdsa.toHex(d), Q: ecdsa.pointToHex(Q) }, null, 2));
+  fs.writeFileSync(KEY_FILE, JSON.stringify({ d: ecdsa.toHex(d), Q: ecdsa.pointToHex(Q) }, null, 2), { mode: OWNER_ONLY_FILE, flag: "wx" });
 }
 const signingKey = JSON.parse(fs.readFileSync(KEY_FILE, "utf8"));
 const privateKey = ecdsa.fromHex(signingKey.d);
 
-// 영수증 저장 (주문번호 → { message, signature, buyerId })
+// 영수증 저장 (영수증 ID별로 { message, signature, buyerId } 저장)
+// 영수증 ID 는 128비트 난수라서 짐작할 수 없다. 이 ID 를 아는 사람만 공개 API 로 영수증을 받을 수 있다.
+const RECEIPT_ID_BYTES = 16;
+const RECEIPT_ID_PATTERN = /^[0-9a-f]{32}$/;
 const receipts = fs.existsSync(RECEIPT_FILE) ? JSON.parse(fs.readFileSync(RECEIPT_FILE, "utf8")) : {};
-const saveReceipts = () => fs.writeFileSync(RECEIPT_FILE, JSON.stringify(receipts, null, 2));
+const saveReceipts = () => fs.writeFileSync(RECEIPT_FILE, JSON.stringify(receipts, null, 2), { mode: OWNER_ONLY_FILE });
+const findReceipt = (id) => (RECEIPT_ID_PATTERN.test(id) ? receipts[id] : undefined);
+
+// 영수증에는 이메일 전체 대신 가린 값을 넣는다 (alice@sso-lab.test 는 al***@sso-lab.test 로)
+const maskEmail = (email) => {
+  const [local, domain] = String(email).split("@");
+  return domain ? `${local.slice(0, 2)}***@${domain}` : "***";
+};
 
 const app = express();
 
@@ -102,7 +115,7 @@ async function setupAuth() {
   const params = { scope: "openid profile email" };
   if (KC_IDP_HINT) params.kc_idp_hint = KC_IDP_HINT;
 
-  // ⑤ Strategy (몰 A 와 같음)
+  // ⑤ Strategy (몰 A와 같다)
   passport.use(
     "keycloak",
     new Strategy({ client, params, passReqToCallback: true }, (req, tokenset, userinfo, done) => {
@@ -158,16 +171,16 @@ async function setupAuth() {
     res.render("profile", { user: req.user });
   });
 
-  // ⑧ 구매: 영수증을 만들고 ECDSA 로 서명한다 (6강 20쪽)
+  // ⑧ 구매: 영수증을 만들고 ECDSA로 서명한다
   app.post("/buy", ensureAuthenticated, express.urlencoded({ extended: false }), (req, res) => {
     const product = PRODUCTS.find((candidate) => candidate.id === req.body.product);
     if (!product) return res.status(400).render("error", { user: req.user, message: "없는 상품입니다." });
 
-    const orderId = crypto.randomUUID().slice(0, 8);
+    const receiptId = crypto.randomBytes(RECEIPT_ID_BYTES).toString("hex");
     const receipt = {
-      orderId,
+      orderId: receiptId.slice(0, 8), // 화면에 보여줄 짧은 주문번호
       shop: "Mall B",
-      buyer: req.user.email,
+      buyer: maskEmail(req.user.email),
       item: product.name,
       price: product.price,
       paidAt: new Date().toISOString(),
@@ -176,13 +189,13 @@ async function setupAuth() {
     const e = ecdsa.hashMessage(message); // e = H(m)
     const { r, s } = ecdsa.sign(e, privateKey, ecdsa.SECP256K1); // (r, s)
 
-    receipts[orderId] = { message, signature: { r: ecdsa.toHex(r), s: ecdsa.toHex(s) }, buyerId: req.user.id };
+    receipts[receiptId] = { message, signature: { r: ecdsa.toHex(r), s: ecdsa.toHex(s) }, buyerId: req.user.id };
     saveReceipts();
-    res.redirect(`/receipts/${orderId}`);
+    res.redirect(`/receipts/${receiptId}`);
   });
 
   app.get("/receipts/:id", ensureAuthenticated, (req, res) => {
-    const receipt = receipts[req.params.id];
+    const receipt = findReceipt(req.params.id);
     if (!receipt || receipt.buyerId !== req.user.id) return res.status(404).render("error", { user: req.user, message: "영수증을 찾을 수 없습니다." });
     res.render("receipt", {
       user: req.user,
@@ -195,8 +208,9 @@ async function setupAuth() {
   });
 
   // ⑨ 공개 API: 몰 A 가 영수증과 공개키를 받아 가서 서명을 확인한다
+  // 몰 A 서버가 직접 부르기 때문에 로그인 세션이 없다. 대신 짐작할 수 없는 영수증 ID 를 아는 경우에만 준다.
   app.get("/api/receipts/:id", (req, res) => {
-    const receipt = receipts[req.params.id];
+    const receipt = findReceipt(req.params.id);
     if (!receipt) return res.sendStatus(404);
     res.json({ message: receipt.message, signature: receipt.signature });
   });
@@ -205,7 +219,7 @@ async function setupAuth() {
     res.json({ curve: "secp256k1", Q: signingKey.Q });
   });
 
-  // ⑩ 로그아웃 (몰 A 와 같음)
+  // ⑩ 로그아웃 (몰 A와 같다)
   app.get("/logout", ensureAuthenticated, (req, res, next) => {
     const idToken = req.user?.tokens?.id_token;
     const endSessionUrl = issuer.metadata.end_session_endpoint;
@@ -223,14 +237,14 @@ async function setupAuth() {
     });
   });
 
-  // ⑪ 백채널 로그아웃 (몰 A 와 같음)
+  // ⑪ 백채널 로그아웃 (몰 A와 같다)
   app.post("/backchannel-logout", express.urlencoded({ extended: false }), async (req, res) => {
     try {
       const { payload } = await jwtVerify(req.body.logout_token, keycloakKeys, {
         issuer: issuer.issuer,
         audience: KEYCLOAK_CLIENT_ID,
       });
-      if (!payload.events || !(BACKCHANNEL_LOGOUT_EVENT in payload.events)) throw new Error("로그아웃 이벤트가 아님");
+      if (!payload.events || !(BACKCHANNEL_LOGOUT_EVENT in payload.events)) throw new Error("로그아웃 이벤트가 아닙니다");
 
       const ids = [...(sessionsByKeycloakSid.get(payload.sid) ?? [])];
       sessionsByKeycloakSid.delete(payload.sid);
