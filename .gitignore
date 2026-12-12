@@ -3,3 +3,6 @@ node_modules/
 data/
 *.log
 .playwright-mcp/
+mall-*/.env
+mall-*/node_modules/
+mall-*/data/
